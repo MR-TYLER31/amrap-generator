@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Daily AMRAP generator</title>
+<meta name="claude:search" content="A workout generator for 20-minute AMRAP (as many rounds as possible) sessions. Pick full body, upper body or lower body and how many exercises you want, and it builds a random circuit you can swap one move at a time. Each exercise has its own adjustable rep count, saved between visits. Includes a 20-minute countdown timer and a round counter. Deep teal and coral, built for phones.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#fff,#0b1a1b);--ink:light-dark(#132326,#e6f1f0);--mute:light-dark(#44555a,#9fb7b5);
+--teal:#14504f;--teal2:light-dark(#14504f,#1d6463);--coral:#f0715a;--coral2:#c2412d;
+--card:light-dark(#fff,#11292a);--line:light-dark(#dde9e8,#1f3a3b);--mist:light-dark(#f3f8f8,#0f2324)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,.big{font-family:"Plus Jakarta Sans",Inter,sans-serif;font-weight:800;line-height:1.05;margin:0}
+button{font:inherit;cursor:pointer;border:0;min-height:44px;border-radius:999px}
+button:focus-visible{outline:3px solid var(--coral);outline-offset:2px}
+.band{padding:clamp(22px,4vw,44px) max(5vw,16px)}
+.wrap{max-width:760px;margin:0 auto}
+header{background:var(--teal);color:#fff}
+header h1{font-size:clamp(30px,6vw,46px)}
+header p{color:#d3e6e4;margin:6px 0 20px}
+.lab{font-size:14px;font-weight:600;color:#d3e6e4;margin:0 0 8px}
+.seg{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;background:rgba(0,0,0,.18);padding:5px;border-radius:999px;margin-bottom:18px}
+.seg button{background:transparent;color:#fff;font-weight:600;padding:0 8px}
+.seg button[aria-pressed=true]{background:#fff;color:var(--teal)}
+.row{display:flex;align-items:center;gap:14px;flex-wrap:wrap}
+.step{display:flex;align-items:center;background:rgba(0,0,0,.18);border-radius:999px;padding:5px}
+.step button{width:44px;background:rgba(255,255,255,.12);color:#fff;font-size:22px;font-weight:700}
+.step output{width:64px;text-align:center;font:800 26px "Plus Jakarta Sans",sans-serif}
+#go{flex:1;min-width:180px;background:var(--coral);color:#fff;font-weight:700;font-size:17px;min-height:54px}
+#go:hover{background:var(--coral2)}
+main{background:var(--mist)}
+.head{display:flex;justify-content:space-between;align-items:baseline;gap:12px;margin-bottom:12px;flex-wrap:wrap}
+.head h2{font-size:24px}
+.head small{color:var(--mute);font-size:14px}
+ol{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+li{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 10px 12px 16px}
+.n{font:800 22px "Plus Jakarta Sans",sans-serif;color:var(--coral);width:1.4em}
+.nm{font-weight:600;font-size:17px;line-height:1.3}
+.rc{display:inline-flex;align-items:center;gap:4px;margin-top:4px}
+.rc button{width:40px;min-height:40px;background:light-dark(#cde5e3,#173c3c);color:light-dark(#14504f,#cde5e3);font-size:20px;font-weight:700;line-height:1}
+.rc button:hover{background:light-dark(#b9dbd8,#1f4b4b)}
+.rc input{width:54px;height:40px;text-align:center;font:700 16px Inter,sans-serif;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:10px;-moz-appearance:textfield}
+.rc input::-webkit-inner-spin-button,.rc input::-webkit-outer-spin-button{-webkit-appearance:none;margin:0}
+.rc input:focus-visible{outline:3px solid var(--coral);outline-offset:1px}
+.rc .u{color:var(--mute);font-size:14px;margin-left:2px}
+.tag{font-size:13px;color:var(--teal2);background:light-dark(#cde5e3,#173c3c);color:light-dark(#14504f,#cde5e3);border-radius:999px;padding:1px 8px;margin-left:6px;white-space:nowrap}
+.sw{background:transparent;color:var(--teal2);color:light-dark(#14504f,#9fd3cf);border:1px solid var(--line);padding:0 14px;font-size:14px;font-weight:600}
+.sw:hover{border-color:var(--coral)}
+.tools{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.ghost{background:var(--card);color:var(--ink);border:1px solid var(--line);padding:0 18px;font-weight:600;font-size:15px}
+.timer{background:var(--teal);color:#fff;border-radius:24px;padding:20px;margin-top:22px;display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:center}
+#clock{font-size:clamp(52px,14vw,84px);letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+#clock.done{color:var(--coral)}
+.tbtn{display:flex;gap:8px;margin-top:10px;flex-wrap:wrap}
+.tbtn button{padding:0 20px;font-weight:700}
+#start{background:var(--coral);color:#fff}
+#reset{background:rgba(255,255,255,.14);color:#fff}
+.rounds{text-align:center;background:rgba(0,0,0,.18);border-radius:20px;padding:12px 14px}
+.rounds .big{font-size:48px}
+.rounds div:first-child{font-size:14px;color:#d3e6e4}
+.rounds .row{justify-content:center;gap:6px;margin-top:6px}
+.rounds button{width:44px;background:rgba(255,255,255,.14);color:#fff;font-size:20px;font-weight:700}
+.rounds #rup{background:#fff;color:var(--teal)}
+details{margin-top:26px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:4px 16px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+.lib{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:4px 28px;padding-bottom:12px}
+.lib h3{font-size:15px;margin:10px 0 4px;color:var(--coral2);color:light-dark(#c2412d,#f0715a)}
+.lib ul{margin:0;padding:0;list-style:none;font-size:15px}
+.lib li{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:4px 0;border-bottom:1px solid var(--line)}
+.lib li .rc{margin:0;flex:none}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:14px;opacity:0;pointer-events:none;transition:opacity .2s}
+#toast.on{opacity:1}
+@media(max-width:520px){.timer{grid-template-columns:1fr}.rounds{display:flex;align-items:center;justify-content:space-between;gap:10px}.rounds .row{margin:0}}
+@media(prefers-reduced-motion:reduce){#toast{transition:none}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <h1>Today's AMRAP</h1>
+  <p>20 minutes. As many rounds as possible. No thinking required.</p>
+  <div class="lab" id="splitlab">Split</div>
+  <div class="seg" role="group" aria-labelledby="splitlab" id="split">
+    <button type="button" data-s="full" aria-pressed="true">Full body</button>
+    <button type="button" data-s="upper" aria-pressed="false">Upper body</button>
+    <button type="button" data-s="lower" aria-pressed="false">Lower body</button>
+  </div>
+  <div class="lab" id="countlab">Exercises</div>
+  <div class="row">
+    <div class="step" role="group" aria-labelledby="countlab">
+      <button type="button" id="minus" aria-label="Fewer exercises">−</button>
+      <output id="count" aria-live="polite">6</output>
+      <button type="button" id="plus" aria-label="More exercises">+</button>
+    </div>
+    <button type="button" id="go">Generate workout</button>
+  </div>
+</div></header>
+
+<main class="band"><div class="wrap">
+  <div class="head"><h2 id="title">Full body · 6 moves</h2><small id="sub">Do each once, top to bottom = 1 round</small></div>
+  <ol id="list"></ol>
+  <div class="tools">
+    <button type="button" class="ghost" id="copy">Copy list</button>
+  </div>
+
+  <section class="timer" aria-label="Timer">
+    <div>
+      <div class="big" id="clock">20:00</div>
+      <div class="tbtn">
+        <button type="button" id="start">Start</button>
+        <button type="button" id="reset">Reset</button>
+      </div>
+    </div>
+    <div class="rounds">
+      <div>Rounds</div>
+      <div class="big" id="rnum">0</div>
+      <div class="row">
+        <button type="button" id="rdown" aria-label="Remove a round">−</button>
+        <button type="button" id="rup" aria-label="Add a round">+</button>
+      </div>
+    </div>
+  </section>
+
+  <details>
+    <summary>Exercise library and reps</summary>
+    <div class="lib" id="lib"></div>
+    <p class="note">Every exercise starts at 10 reps. Change them here or on today's list, and they're saved. Ask Claude to add, remove or regroup exercises.</p>
+  </details>
+</div></main>
+<div id="toast" role="status"></div>
+
+<script>
+{
+// Exercise library by category. Every exercise starts at DEF reps; changes are saved per exercise.
+const LIB = {
+  upper:["DB bent-over rows","Deficit push-ups","Renegade rows","DB halo","Curl + press","Lateral raises",
+    "DB overhead tricep extensions","Gorilla rows","Close-grip push-ups","Reverse flies","In-and-out delt flies",
+    "Curl to press-out","Overhead press","Cross-body raises","Side delt flies"],
+  lower:["DB goblet squats","DB RDL","DB reverse lunges","DB offset split squats","Cossack squats","Boxer squats",
+    "Bulgarian split squats","Front squats","Split squats","80/20 squats","Calf raises"],
+  core:["Russian twists","Hollow leg raises","DB overhead march","Oblique side crunches","DB trunk twists"],
+  total:["DB thrusters","Gravediggers","Curl + hang clean + press","DB snatch","DB cross-body gravediggers",
+    "Power cleans","Deadlift + front raise","Arnold press to squat","Put it on the shelf",
+    "Reverse lunge + opposite-arm press","Single-arm snatch","DB swings","Squat + overhead press"]
+};
+const EX = Object.entries(LIB).flatMap(([cat,ns])=>ns.map(name=>({name,cat})));
+const DEF = 10;
+
+const CAT = {upper:"Upper",lower:"Lower",core:"Core",total:"Total body"};
+const SPLIT = {full:"Full body",upper:"Upper body",lower:"Lower body"};
+// Full body rotates through these so the circuit stays balanced.
+const FULL_ORDER = ["lower","upper","total","core"];
+const MIN = 3, MAX = 10, LEN = 20*60*1000;
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const store = {get(k){try{return JSON.parse(localStorage.getItem("amrap."+k))}catch{return null}},set(k,v){try{localStorage.setItem("amrap."+k,JSON.stringify(v))}catch{}}};
+
+let S = {split:"full",count:6,list:[],rounds:0,endAt:0,left:LEN};
+// Rep overrides: {exercise name: reps}. Saved to the artifact's database when available, else this browser.
+let REPS = store.get("reps") || {}, db = null;
+const pending = new Map();
+const repsOf = n => REPS[n] ?? DEF;
+const slug = n => n.toLowerCase().replace(/[^a-z0-9]+/g,"-").replace(/^-|-$/g,"");
+const rc = (n,ctx) => `<span class="rc" data-n="${esc(n)}"><button type="button" data-d="-1" aria-label="Fewer reps for ${esc(n)}">−</button><input type="number" inputmode="numeric" min="1" max="999" id="${ctx}-${slug(n)}" value="${repsOf(n)}" aria-label="Reps for ${esc(n)}"><button type="button" data-d="1" aria-label="More reps for ${esc(n)}">+</button><span class="u">reps</span></span>`;
+function patchReps(skipFocused){
+  for(const el of document.querySelectorAll(".rc")){const i=el.querySelector("input"); if(skipFocused && i===document.activeElement) continue; i.value=repsOf(el.dataset.n)}
+}
+function setReps(n,v){
+  v = Math.round(v);
+  if(!(v>=1)) v = repsOf(n);
+  v = Math.min(999,v);
+  REPS[n] = v; store.set("reps",REPS); patchReps(false);
+  if(!db) return;
+  clearTimeout(pending.get(n));
+  pending.set(n, setTimeout(async()=>{
+    try{ await db.doc("reps/"+slug(n)).set({name:n,reps:REPS[n]}) }catch{ toast("Couldn't save reps") }
+    pending.delete(n);
+  },500));
+}
+
+const shuffle = a => {a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+const poolFor = s => s==="full" ? EX : EX.filter(e=>e.cat===s);
+const maxFor = s => Math.min(MAX, poolFor(s).length);
+
+function generate(){
+  const last = new Set(store.get("last."+S.split)||[]);
+  // Prefer moves not used last time for this split; fall back to them if needed.
+  const fresh = l => [...shuffle(l.filter(e=>!last.has(e.name))),...shuffle(l.filter(e=>last.has(e.name)))];
+  let out = [];
+  if(S.split==="full"){
+    const q = Object.fromEntries(FULL_ORDER.map(c=>[c,fresh(EX.filter(e=>e.cat===c))]));
+    for(let i=0; out.length<S.count && i<100; i++){const c=FULL_ORDER[i%FULL_ORDER.length]; if(q[c].length) out.push(q[c].shift())}
+  } else out = fresh(poolFor(S.split)).slice(0,S.count);
+  S.list = out.map(e=>e.name);
+  store.set("last."+S.split, S.list);
+  render();
+}
+
+function swap(i){
+  const used = new Set(S.list), cur = EX.find(e=>e.name===S.list[i]);
+  let opts = poolFor(S.split).filter(e=>!used.has(e.name));
+  const same = opts.filter(e=>e.cat===cur?.cat);
+  if(S.split==="full" && same.length) opts = same;
+  if(!opts.length){toast("No other moves left to swap in");return}
+  S.list[i] = opts[Math.random()*opts.length|0].name;
+  store.set("last."+S.split, S.list);
+  render();
+}
+
+function render(){
+  for(const b of $("split").children) b.setAttribute("aria-pressed", b.dataset.s===S.split);
+  S.count = Math.max(MIN, Math.min(S.count, maxFor(S.split)));
+  $("count").textContent = S.count;
+  $("minus").disabled = S.count<=MIN; $("plus").disabled = S.count>=maxFor(S.split);
+  const items = S.list.map(n=>EX.find(e=>e.name===n)).filter(Boolean);
+  $("title").textContent = `${SPLIT[S.split]} · ${items.length} moves`;
+  $("list").innerHTML = items.map((e,i)=>`<li><span class="n">${i+1}</span><div><div class="nm">${esc(e.name)}${S.split==="full"?`<span class="tag">${CAT[e.cat]}</span>`:""}</div>${rc(e.name,"w")}</div><button type="button" class="sw" data-i="${i}" aria-label="Swap ${esc(e.name)}">Swap</button></li>`).join("");
+  $("rnum").textContent = S.rounds;
+  store.set("prefs",{split:S.split,count:S.count});
+  window.claude?.hot?.snapshot?.(()=>({...S}));
+}
+
+function renderLib(){
+  $("lib").innerHTML = Object.keys(CAT).map(c=>`<div><h3>${CAT[c]}</h3><ul>${EX.filter(e=>e.cat===c).map(e=>`<li><span>${esc(e.name)}</span>${rc(e.name,"l")}</li>`).join("")}</ul></div>`).join("");
+}
+
+// Timer
+let tick = 0;
+const fmt = ms => {const s=Math.ceil(ms/1000);return `${String(s/60|0).padStart(2,"0")}:${String(s%60).padStart(2,"0")}`};
+function draw(){
+  const left = S.endAt ? Math.max(0,S.endAt-Date.now()) : S.left;
+  $("clock").textContent = fmt(left);
+  $("clock").classList.toggle("done", left===0);
+  if(S.endAt && left===0){stop(0); $("clock").textContent="Time!"; try{navigator.vibrate?.([300,150,300])}catch{}}
+  $("start").textContent = S.endAt ? "Pause" : (S.left<LEN && S.left>0 ? "Resume" : "Start");
+}
+function stop(left){S.left=left;S.endAt=0;clearInterval(tick);render();draw()}
+function run(){clearInterval(tick);tick=setInterval(draw,250);draw()}
+$("start").onclick=()=>{
+  if(S.endAt) return stop(Math.max(0,S.endAt-Date.now()));
+  if(S.left<=0) S.left=LEN;
+  S.endAt=Date.now()+S.left; render(); run();
+};
+$("reset").onclick=()=>{S.rounds=0;stop(LEN)};
+$("rup").onclick=()=>{S.rounds++;render()};
+$("rdown").onclick=()=>{S.rounds=Math.max(0,S.rounds-1);render()};
+
+let tt;
+function toast(m){$("toast").textContent=m;$("toast").classList.add("on");clearTimeout(tt);tt=setTimeout(()=>$("toast").classList.remove("on"),1800)}
+
+$("split").onclick=e=>{const b=e.target.closest("button");if(!b||b.dataset.s===S.split)return;S.split=b.dataset.s;generate()};
+$("minus").onclick=()=>{S.count--;generate()};
+$("plus").onclick=()=>{S.count++;generate()};
+$("go").onclick=generate;
+$("list").onclick=e=>{const b=e.target.closest(".sw");if(b)swap(+b.dataset.i)};
+$("copy").onclick=async()=>{
+  const items=S.list.map(n=>EX.find(e=>e.name===n)).filter(Boolean);
+  const txt=`20 min AMRAP · ${SPLIT[S.split]}\n`+items.map((e,i)=>`${i+1}. ${e.name}: ${repsOf(e.name)} reps`).join("\n");
+  try{await navigator.clipboard.writeText(txt);toast("Copied")}catch{toast("Couldn't copy here")}
+};
+
+addEventListener("claude:export",e=>e.detail.setRows("#list",S.list.map((n,i)=>{const x=EX.find(e=>e.name===n)||{};return{"#":String(i+1),Exercise:n,Reps:String(repsOf(n))}})));
+
+document.addEventListener("click",e=>{const b=e.target.closest(".rc button");if(!b)return;const n=b.parentElement.dataset.n;setReps(n,repsOf(n)+ +b.dataset.d)});
+document.addEventListener("change",e=>{const i=e.target.closest(".rc input");if(i)setReps(i.parentElement.dataset.n,+i.value)});
+document.addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.closest(".rc input"))e.target.blur()});
+(async()=>{
+  try{
+    db = await window.claude?.use?.("db");
+    if(!db) return;
+    db.collection("reps").onSnapshot(s=>{
+      for(const d of s.docs){const x=d.data(); if(x && typeof x.name==="string" && Number.isFinite(x.reps) && !pending.has(x.name)) REPS[x.name]=x.reps}
+      store.set("reps",REPS); patchReps(true);
+    },()=>{});
+  }catch{ db = null }
+})();
+
+function start(d){
+  const p = store.get("prefs");
+  if(d && d.list) S = {...S,...d};
+  else if(p){S.split=SPLIT[p.split]?p.split:"full";S.count=p.count|0||6}
+  renderLib();
+  if(!S.list.length || !S.list.every(n=>EX.some(e=>e.name===n))) generate(); else render();
+  if(S.endAt) run(); else draw();
+}
+window.claude?.hot?.ready ? window.claude.hot.ready(start) : start(window.claude?.hot?.data ?? {});
+}
+</script>
+</body>
+</html>
